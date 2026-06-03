@@ -1,12 +1,14 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import mongoose from "mongoose";
 import axios from "axios";
+import { index } from "./services/pinecone.js";
+import { generateResponse } from "./services/llm.js";
 import chatRoutes from "./routes/chat.js";
+import uploadRoutes from "./routes/upload.js";
 
 
-dotenv.config();
 
 const app = express();
 app.use(cors());
@@ -25,33 +27,56 @@ app.get("/health", (req, res) => {
   res.json({ status: "Backend is running 🚀" });
 });
 
+app.get("/test-groq", async (req, res) => {
+  const reply = await generateResponse(
+    "Reply with: Groq Working"
+  );
 
-app.get("/test-gemini", async (req, res) => {
+  res.json({ reply });
+});
+
+app.get("/test-pinecone", async (req, res) => {
   try {
-    const response = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        contents: [
-          {
-            parts: [{ text: "Reply with: Gemini API working fine" }]
-          }
-        ]
-      }
-    );
+    const stats = await index.describeIndexStats();
+    res.json(stats);
+  } catch (err) {
+    res.status(500).json(err.message);
+  }
+});
+
+import { getEmbedding } from "./services/embeddings.js";
+
+app.get("/test-embedding", async (req, res) => {
+  try {
+    const embedding = await getEmbedding("Hello World");
 
     res.json({
-      success: true,
-      reply: response.data.candidates[0].content.parts[0].text
+      length: embedding.length,
+      first5: embedding.slice(0, 5),
     });
+  } catch (err) {
+    res.status(500).json({
+      error: err.message,
+    });
+  }
+});
 
-  } catch (error) {
-    console.error(error.response?.data || error.message);
-    res.status(500).json({ success: false, error: "Gemini API failed" });
+import { manualTest } from "./services/pinecone.js";
+
+app.get("/manual-upsert", async (req, res) => {
+  try {
+    const result = await manualTest();
+    res.json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      error: err.message,
+    });
   }
 });
 
 app.use("/chat", chatRoutes);
-
+app.use("/upload", uploadRoutes);
 
 
 const PORT = process.env.PORT || 5000;
