@@ -82,7 +82,7 @@ export default function App() {
     <div className="min-h-screen bg-linear-to-br from-gray-100 to-gray-200 flex items-center justify-center px-4">
       <div className="w-full max-w-md h-140 bg-white rounded-2xl shadow-xl flex flex-col overflow-hidden">
         <div className="px-4 py-3 border-b text-center font-semibold bg-gray-50 shrink-0">
-          🤖 Assist Chatbot
+           Assist Chatbot 🤖
         </div>
 
         <div className="flex-1 p-4 space-y-4 overflow-y-auto">
